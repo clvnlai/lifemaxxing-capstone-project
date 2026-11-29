@@ -169,7 +169,7 @@ class _HealthScreenState extends State<HealthScreen> {
     return Scaffold(
       backgroundColor: hBg,
       floatingActionButton: FloatingActionButton(
-        backgroundColor: hExercise,
+        backgroundColor: hInk,
         foregroundColor: Colors.white,
         onPressed: () => _showForm(context),
         child: const Icon(Icons.add),
@@ -180,7 +180,7 @@ class _HealthScreenState extends State<HealthScreen> {
           if (snap.hasError) {
             return Center(
               child: Text('Error: ${snap.error}',
-                  style: const TextStyle(color: Colors.white)),
+                  style: const TextStyle(color: hInk)),
             );
           }
           if (!snap.hasData) {
@@ -265,21 +265,21 @@ class _HealthScreenState extends State<HealthScreen> {
         Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.chevron_left, color: Colors.white),
+              icon: const Icon(Icons.chevron_left, color: hInk),
               onPressed: () => _shift(-1),
             ),
             Expanded(
               child: Center(
                 child: Text(_label(),
                     style: const TextStyle(
-                        color: Colors.white,
+                        color: hInk,
                         fontSize: 15,
                         fontWeight: FontWeight.w600)),
               ),
             ),
             IconButton(
               icon: Icon(Icons.chevron_right,
-                  color: _canGoNext ? Colors.white : hBorder),
+                  color: _canGoNext ? hInk : hBorder),
               onPressed: _canGoNext ? () => _shift(1) : null,
             ),
           ],
@@ -296,7 +296,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   const Expanded(
                     child: Text('Daily goals',
                         style: TextStyle(
-                            color: Colors.white,
+                            color: hInk,
                             fontSize: 16,
                             fontWeight: FontWeight.w700)),
                   ),
@@ -414,7 +414,7 @@ class _HealthScreenState extends State<HealthScreen> {
         const SizedBox(height: 20),
         const Text('Trends',
             style: TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                color: hInk, fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
         const Text('Bright bars reached your goal',
             style: TextStyle(color: hMuted, fontSize: 12)),
@@ -462,7 +462,7 @@ class _HealthScreenState extends State<HealthScreen> {
         const SizedBox(height: 20),
         const Text('Entries',
             style: TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                color: hInk, fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
         if (entryDays.isEmpty)
           const HCard(
@@ -499,7 +499,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _period == i ? Colors.white : Colors.transparent,
+                    color: _period == i ? hInk : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -536,7 +536,7 @@ class _HealthScreenState extends State<HealthScreen> {
                     Text(
                       '${_weekShort[d.weekday - 1]}, ${d.day} ${_monthShort[d.month - 1]}',
                       style: const TextStyle(
-                          color: Colors.white,
+                          color: hInk,
                           fontSize: 14,
                           fontWeight: FontWeight.w600),
                     ),

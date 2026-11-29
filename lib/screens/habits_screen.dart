@@ -5,7 +5,7 @@ import 'package:lifemaxxing/screens/health_widgets.dart';
 import 'package:lifemaxxing/services/data_service.dart';
 
 const _sage = hNavy;
-const _peach = hMood;
+const _peach = Color(0xFF9AA3B2);
 
 const _title = TextStyle(color: hInk, fontSize: 16, fontWeight: FontWeight.w700);
 const _sub = TextStyle(color: hMuted, fontSize: 12);

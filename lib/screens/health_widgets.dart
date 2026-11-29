@@ -6,9 +6,9 @@ const hBorder = Color(0xFFE6E9EF);
 const hMuted = Color(0xFF6B7280);
 const hInk = Color(0xFF111418);
 const hNavy = Color(0xFF14213D);
-const hSleep = Color(0xFF14213D);
-const hExercise = Color(0xFF5B6B85);
-const hMood = Color(0xFF9AA3B2);
+const hSleep = Color(0xFF111418);
+const hExercise = Color(0xFF111418);
+const hMood = Color(0xFF111418);
 const hStreak = Color(0xFF111418);
 
 class HCard extends StatelessWidget {
@@ -101,7 +101,7 @@ class HRing extends StatelessWidget {
         const SizedBox(height: 8),
         Text(value,
             style: const TextStyle(
-                color: Colors.white,
+                color: hInk,
                 fontSize: 15,
                 fontWeight: FontWeight.w700)),
         Text(label, style: const TextStyle(color: hMuted, fontSize: 12)),
@@ -149,7 +149,7 @@ class HMetricTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(value,
                 style: const TextStyle(
-                    color: Colors.white,
+                    color: hInk,
                     fontSize: 24,
                     fontWeight: FontWeight.w700)),
           ),
@@ -221,7 +221,7 @@ class HBarRow extends StatelessWidget {
                     Expanded(
                       child: Text(title,
                           style: const TextStyle(
-                              color: Colors.white,
+                              color: hInk,
                               fontSize: 13,
                               fontWeight: FontWeight.w600)),
                     ),
@@ -230,7 +230,7 @@ class HBarRow extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(avg,
                     style: const TextStyle(
-                        color: Colors.white,
+                        color: hInk,
                         fontSize: 15,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
