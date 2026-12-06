@@ -101,21 +101,10 @@ class _WelcomeGateState extends State<WelcomeGate>
                         children: [
                           FadeTransition(
                             opacity: _fade(0.0, 0.5),
-                            child: const Column(
-                              children: [
-                                Icon(Icons.auto_awesome,
-                                    size: 44, color: Colors.white),
-                                SizedBox(height: 20),
-                                Text(
-                                  'LifeMaxxing',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              width: 240,
+                              fit: BoxFit.contain,
                             ),
                           ),
                           const SizedBox(height: 10),
