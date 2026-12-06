@@ -41,6 +41,55 @@ const _weekShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 typedef LogMap = Map<String, Map<String, dynamic>>;
 
+const _exTypes = [
+  'Weights',
+  'Running',
+  'Walking',
+  'Cycling',
+  'Swimming',
+  'Pilates',
+  'Yoga',
+  'HIIT',
+  'Cardio',
+  'Sports',
+  'Other',
+];
+
+const _exIcons = <String, IconData>{
+  'Weights': Icons.fitness_center,
+  'Running': Icons.directions_run,
+  'Walking': Icons.directions_walk,
+  'Cycling': Icons.directions_bike,
+  'Swimming': Icons.pool,
+  'Pilates': Icons.self_improvement,
+  'Yoga': Icons.spa_outlined,
+  'HIIT': Icons.bolt,
+  'Cardio': Icons.monitor_heart_outlined,
+  'Sports': Icons.sports_basketball,
+  'Other': Icons.more_horiz,
+};
+
+/// Workouts of one day. Old entries without types become one "Other" workout.
+List<Map<String, dynamic>> _workoutsOf(Map<String, dynamic> m) {
+  final w = m['workouts'];
+  if (w is List && w.isNotEmpty) {
+    return [
+      for (final e in w)
+        if (e is Map)
+          {
+            'type': (e['type'] ?? 'Other').toString(),
+            'minutes': _n(e['minutes']).round(),
+          }
+    ];
+  }
+  final total = _n(m['exerciseMinutes']).round();
+  return total > 0
+      ? [
+          {'type': 'Other', 'minutes': total}
+        ]
+      : [];
+}
+
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 bool _same(DateTime a, DateTime b) =>
@@ -75,6 +124,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
   int _period = 1; // 0 day, 1 week, 2 month
   DateTime _anchor = _day(DateTime.now());
+  List<String> _typeOrder = _exTypes;
 
   // ---------------------------------------------------------------------
   // Period handling
@@ -199,7 +249,17 @@ class _HealthScreenState extends State<HealthScreen> {
     final (start, end) = _range;
     final rangeDays = _daysIn(start, end);
     final inRange = rangeDays.where((d) => byDay.containsKey(_key(d))).toList();
-
+    final counts = <String, int>{};
+    for (final m in byDay.values) {
+      for (final w in _workoutsOf(m)) {
+        final t = w['type'] as String;
+        counts[t] = (counts[t] ?? 0) + 1;
+      }
+    }
+    _typeOrder = [..._exTypes]..sort((a, b) {
+        final c = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
+        return c != 0 ? c : _exTypes.indexOf(a).compareTo(_exTypes.indexOf(b));
+      });    
     // Days shown in the trend bars
     final chartDays = _period == 0
         ? List.generate(
@@ -458,6 +518,8 @@ class _HealthScreenState extends State<HealthScreen> {
               '${_goalStreak(byDay, chartEnd, 'mood', _moodGoal)} day streak',
         ),
 
+        const SizedBox(height: 10),
+        _typeCard(byDay, inRange),
         // Entries
         const SizedBox(height: 20),
         const Text('Entries',
@@ -475,6 +537,76 @@ class _HealthScreenState extends State<HealthScreen> {
         else
           for (final d in entryDays) _entryTile(context, d, byDay[_key(d)]!),
       ],
+    );
+  }
+  Widget _typeCard(LogMap byDay, List<DateTime> inRange) {
+    final mins = <String, int>{};
+    final dayCount = <String, int>{};
+    for (final d in inRange) {
+      final seen = <String>{};
+      for (final w in _workoutsOf(byDay[_key(d)]!)) {
+        final t = w['type'] as String;
+        mins[t] = (mins[t] ?? 0) + (w['minutes'] as int);
+        seen.add(t);
+      }
+      for (final t in seen) {
+        dayCount[t] = (dayCount[t] ?? 0) + 1;
+      }
+    }
+    if (mins.isEmpty) return const SizedBox.shrink();
+
+    final total = mins.values.fold<int>(0, (a, b) => a + b);
+    final sorted = mins.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    var top = dayCount.entries.first;
+    for (final e in dayCount.entries) {
+      if (e.value > top.value) top = e;
+    }
+
+    return HCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Exercise by type',
+              style: TextStyle(
+                  color: hInk, fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text(
+            'Most often: ${top.key} (${top.value} ${top.value == 1 ? 'day' : 'days'})',
+            style: const TextStyle(color: hMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          for (final e in sorted)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(_exIcons[e.key] ?? Icons.more_horiz,
+                          size: 16, color: hInk),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(e.key,
+                            style: const TextStyle(
+                                color: hInk,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                      Text(
+                        '${e.value} min · ${(e.value / total * 100).round()}%',
+                        style: const TextStyle(color: hMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  HProgressBar(value: e.value / total, color: hInk, height: 6),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -544,6 +676,28 @@ class _HealthScreenState extends State<HealthScreen> {
                       'Sleep ${_f1(_n(m['sleepHours']))} h • Exercise ${_n(m['exerciseMinutes']).round()} min',
                       style: const TextStyle(color: hMuted, fontSize: 12),
                     ),
+                                        if (_workoutsOf(m).isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 2,
+                          children: [
+                            for (final w in _workoutsOf(m))
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(_exIcons[w['type']] ?? Icons.more_horiz,
+                                      size: 13, color: hMuted),
+                                  const SizedBox(width: 3),
+                                  Text('${w['type']} ${w['minutes']}',
+                                      style: const TextStyle(
+                                          color: hMuted, fontSize: 12)),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -573,25 +727,35 @@ class _HealthScreenState extends State<HealthScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------
-  // Add / edit sheet
-  // ---------------------------------------------------------------------
-
-  void _showForm(BuildContext context,
+    void _showForm(BuildContext context,
       {String? id, Map<String, dynamic>? existing}) {
-        String fmt(num n) => n % 1 == 0 ? n.toInt().toString() : n.toString();
+    String fmt(num n) => n % 1 == 0 ? n.toInt().toString() : n.toString();
 
     final sleepC = TextEditingController(
         text: existing == null ? '' : fmt((existing['sleepHours'] as num?) ?? 0));
-    final exerciseC = TextEditingController(
-        text: existing == null
-            ? ''
-            : fmt((existing['exerciseMinutes'] as num?) ?? 0));
+    final minutesC = TextEditingController();
+    final workouts = existing == null
+        ? <Map<String, dynamic>>[]
+        : _workoutsOf(existing).map((w) => {...w}).toList();
+    var type = _typeOrder.first;
     var mood = ((existing?['mood'] as num?) ?? 3).toInt().clamp(1, 5);
     var date = id != null
         ? DateTime.parse(id)
         : (_period == 0 ? _anchor : _day(DateTime.now()));
     String? error;
+
+    int totalOf() =>
+        workouts.fold<int>(0, (s, w) => s + (w['minutes'] as int));
+
+    // Adds minutes to the selected type (two runs in a day become one total)
+    void merge(int m) {
+      final i = workouts.indexWhere((w) => w['type'] == type);
+      if (i >= 0) {
+        workouts[i]['minutes'] = (workouts[i]['minutes'] as int) + m;
+      } else {
+        workouts.add({'type': type, 'minutes': m});
+      }
+    }
 
     showModalBottomSheet(
       context: context,
@@ -634,15 +798,93 @@ class _HealthScreenState extends State<HealthScreen> {
                       labelText: 'Sleep (hours)',
                       border: OutlineInputBorder()),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: exerciseC,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'Exercise (minutes)',
-                      border: OutlineInputBorder()),
+                const SizedBox(height: 18),
+                const Text('Exercise',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final t in _typeOrder)
+                      ChoiceChip(
+                        avatar: Icon(_exIcons[t], size: 16),
+                        label: Text(t),
+                        selected: type == t,
+                        showCheckmark: false,
+                        onSelected: (_) => setSheet(() => type = t),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: minutesC,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Minutes',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonal(
+                      onPressed: () {
+                        final m = int.tryParse(minutesC.text.trim());
+                        if (m == null || m <= 0 || m > 600) {
+                          setSheet(
+                              () => error = 'Enter workout minutes (1-600)');
+                          return;
+                        }
+                        setSheet(() {
+                          error = null;
+                          merge(m);
+                          minutesC.clear();
+                        });
+                      },
+                      child: const Text('Add'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final m in const [10, 15, 30, 45, 60])
+                      ActionChip(
+                        label: Text('$m'),
+                        onPressed: () => setSheet(() => minutesC.text = '$m'),
+                      ),
+                  ],
+                ),
+                if (workouts.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final w in workouts)
+                        InputChip(
+                          avatar: Icon(_exIcons[w['type']] ?? Icons.more_horiz,
+                              size: 16),
+                          label: Text('${w['type']} · ${w['minutes']} min'),
+                          onDeleted: () =>
+                              setSheet(() => workouts.remove(w)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Total: ${totalOf()} min',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ] else ...[
+                  const SizedBox(height: 6),
+                  const Text('No workout today? Just leave this empty.',
+                      style: TextStyle(fontSize: 12, color: hMuted)),
+                ],
+                const SizedBox(height: 18),
                 const Text('Mood'),
                 const SizedBox(height: 8),
                 Row(
@@ -666,20 +908,34 @@ class _HealthScreenState extends State<HealthScreen> {
                 FilledButton(
                   onPressed: () async {
                     final s = double.tryParse(sleepC.text.trim());
-                    final e = int.tryParse(exerciseC.text.trim()) ?? 0;
                     if (s == null || s < 0 || s > 24) {
                       setSheet(
                           () => error = 'Enter sleep between 0 and 24 hours');
                       return;
                     }
-                    if (e < 0 || e > 1440) {
-                      setSheet(() => error = 'Enter valid exercise minutes');
+                    // Minutes typed but not yet added are included
+                    final pending = minutesC.text.trim();
+                    if (pending.isNotEmpty) {
+                      final m = int.tryParse(pending);
+                      if (m == null || m <= 0 || m > 600) {
+                        setSheet(() => error =
+                            'Enter workout minutes (1-600), or clear the box');
+                        return;
+                      }
+                      merge(m);
+                      minutesC.clear();
+                    }
+                    final total = totalOf();
+                    if (total > 1440) {
+                      setSheet(
+                          () => error = 'Total exercise cannot exceed 24 hours');
                       return;
                     }
                     await _service.set(_key(date), {
                       'date': _key(date),
                       'sleepHours': s,
-                      'exerciseMinutes': e,
+                      'exerciseMinutes': total,
+                      'workouts': workouts,
                       'mood': mood,
                       'createdAt': FieldValue.serverTimestamp(),
                     });

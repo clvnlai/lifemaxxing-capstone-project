@@ -21,6 +21,7 @@ class DemoData {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final created = Timestamp.now();
+        const types = ['Weights', 'Running', 'Cardio', 'Pilates', 'Walking'];
 
     // Index 0 = 6 days ago ... index 6 = today
     final sleep = bad
@@ -45,6 +46,11 @@ class DemoData {
         'date': k,
         'sleepHours': sleep[i],
         'exerciseMinutes': exercise[i],
+        'workouts': exercise[i] > 0
+          ? [
+              {'type': types[i % types.length], 'minutes': exercise[i]}
+            ]
+          : [],
         'mood': mood[i],
         'createdAt': created,
       });

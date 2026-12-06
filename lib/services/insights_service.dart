@@ -84,6 +84,7 @@ Write personalised, practical recommendations.
 RULES:
 - Use only the numbers in DATA. Never invent figures.
 - Prefer insights that connect two or more areas (see "crossDomain" when present).
+- When exerciseMinutesByType is present, comment on variety and balance (for example strength work versus cardio).
 - If data is thin, say so and suggest what to log next.
 - Be supportive and specific. Do not give medical, mental-health or investment advice. For health or money topics, keep it to everyday habits.
 - Give 3 or 4 recommendations, each with one concrete next step.
@@ -261,6 +262,18 @@ Reply with ONLY valid JSON in exactly this shape:
         'avgMood': {'lowSleep': mood(low), 'normalSleep': mood(ok)},
       };
     }
+    final exByType = <String, int>{};
+    for (final h in hl) {
+      final w = h['workouts'];
+      if (w is List) {
+        for (final e in w) {
+          if (e is Map) {
+            final t = (e['type'] ?? 'Other').toString();
+            exByType[t] = (exByType[t] ?? 0) + _n(e['minutes']).round();
+          }
+        }
+      }
+    }
 
     final records = hl.length +
         logsInWindow.length +
@@ -282,6 +295,7 @@ Reply with ONLY valid JSON in exactly this shape:
         'avgMoodOutOf5': _r(_avg(hl
             .map((h) => h['mood'] == null ? 3.0 : _n(h['mood']))
             .toList())),
+        'exerciseMinutesByType': exByType,
         'sleepByDay': days
             .map((d) => healthByDay[d] == null
                 ? null
