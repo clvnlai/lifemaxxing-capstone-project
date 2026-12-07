@@ -20,7 +20,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
-  static const _titles = ['Dashboard', 'Plan', 'Health', 'Finance', 'Insights'];
+  static const _titles = ['Dashboard', 'Plan', 'Wellness', 'Finance', 'Insights'];
 
   final _notifications = NotificationService.instance;
 
@@ -94,7 +94,7 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(Icons.dashboard_outlined), label: 'Dashboard'),
           NavigationDestination(icon: Icon(Icons.checklist), label: 'Plan'),
           NavigationDestination(
-              icon: Icon(Icons.favorite_outline), label: 'Health'),
+              icon: Icon(Icons.favorite_outline), label: 'Wellness'),
           NavigationDestination(
               icon: Icon(Icons.account_balance_wallet_outlined),
               label: 'Finance'),
