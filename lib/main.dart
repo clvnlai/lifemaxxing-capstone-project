@@ -5,17 +5,30 @@ import 'package:lifemaxxing/firebase_options.dart';
 import 'package:lifemaxxing/screens/auth_screen.dart';
 import 'package:lifemaxxing/screens/main_shell.dart';
 import 'package:lifemaxxing/screens/welcome_screen.dart';
+import 'package:lifemaxxing/services/deadline_reminders.dart';
+import 'package:lifemaxxing/services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const LifeMaxxingApp());
+  // Local reminders (FR11). A failure here must never stop the app opening.
+  var fromNotification = false;
+  try {
+    fromNotification = await NotificationService.instance.init();
+    DeadlineReminders.instance.start();
+  } catch (e) {
+    debugPrint('Notifications unavailable: $e');
+  }
+  runApp(LifeMaxxingApp(fromNotification: fromNotification));
 }
 
 class LifeMaxxingApp extends StatelessWidget {
-  const LifeMaxxingApp({super.key});
+  /// True when the app was opened by tapping a reminder: skip the welcome
+  /// screen and go straight to the Dashboard.
+  final bool fromNotification;
+  const LifeMaxxingApp({super.key, this.fromNotification = false});
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +65,7 @@ class LifeMaxxingApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
-      home: const WelcomeGate(next: AuthGate()),
+      home: WelcomeGate(skip: fromNotification, next: const AuthGate()),
     );
   }
 }

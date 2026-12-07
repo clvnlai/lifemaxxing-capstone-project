@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:lifemaxxing/screens/reminders_section.dart';
 import 'package:lifemaxxing/services/auth_service.dart';
 import 'package:lifemaxxing/services/demo_data.dart';
 
@@ -235,6 +236,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         AuthService().signOut();
                       },
               ),
+              const Divider(),
+              const RemindersSection(),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.science_outlined),

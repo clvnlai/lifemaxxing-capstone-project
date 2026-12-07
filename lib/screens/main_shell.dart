@@ -8,6 +8,7 @@ import 'package:lifemaxxing/screens/insights_screen.dart';
 import 'package:lifemaxxing/screens/magic_sheet.dart';
 import 'package:lifemaxxing/screens/health_widgets.dart';
 import 'package:lifemaxxing/screens/profile_screen.dart';
+import 'package:lifemaxxing/services/notification_service.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -20,6 +21,30 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
 
   static const _titles = ['Dashboard', 'Plan', 'Health', 'Finance', 'Insights'];
+
+  final _notifications = NotificationService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifications.openDashboard.addListener(_goToDashboard);
+    // Ask for POST_NOTIFICATIONS (Android 13+) once the app is on screen.
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _notifications.requestPermission());
+  }
+
+  @override
+  void dispose() {
+    _notifications.openDashboard.removeListener(_goToDashboard);
+    super.dispose();
+  }
+
+  /// A reminder was tapped: close any open page or sheet, show the Dashboard.
+  void _goToDashboard() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _index = 0);
+  }
 
     List<Widget> get _pages => [
         HomeScreen(onNavigate: (i) => setState(() => _index = i)),

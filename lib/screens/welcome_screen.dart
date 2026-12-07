@@ -7,7 +7,10 @@ import 'package:flutter/services.dart';
 /// shows [next] (the login page or the app, depending on login status).
 class WelcomeGate extends StatefulWidget {
   final Widget next;
-  const WelcomeGate({super.key, required this.next});
+
+  /// Go straight to [next] (used when opened from a notification).
+  final bool skip;
+  const WelcomeGate({super.key, required this.next, this.skip = false});
 
   @override
   State<WelcomeGate> createState() => _WelcomeGateState();
@@ -38,7 +41,7 @@ class _WelcomeGateState extends State<WelcomeGate>
   late final AnimationController _out; // fade-out when tapped
   late final (String, String) _quote;
   bool _leaving = false;
-  bool _entered = false;
+  late bool _entered = widget.skip;
 
   @override
   void initState() {
