@@ -78,14 +78,16 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(index: _index, children: _pages),
       // Centered so it never covers the per-screen + buttons (bottom right).
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'magicBox',
-        tooltip: 'Magic box',
-        backgroundColor: hInk,
-        foregroundColor: Colors.white,
-        onPressed: () => showMagicBox(context),
-        child: const Icon(Icons.auto_awesome),
-      ),
+      floatingActionButton: _index == 4
+          ? null
+          : FloatingActionButton(
+              heroTag: 'magicBox',
+              tooltip: 'Magic box',
+              backgroundColor: hInk,
+              foregroundColor: Colors.white,
+              onPressed: () => showMagicBox(context),
+              child: const Icon(Icons.auto_awesome),
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
