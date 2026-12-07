@@ -5,6 +5,8 @@ import 'package:lifemaxxing/services/auth_service.dart';
 import 'package:lifemaxxing/screens/wellness_screen.dart';
 import 'package:lifemaxxing/screens/finance_screen.dart';
 import 'package:lifemaxxing/screens/insights_screen.dart';
+import 'package:lifemaxxing/screens/magic_sheet.dart';
+import 'package:lifemaxxing/screens/health_widgets.dart';
 import 'package:lifemaxxing/screens/profile_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -49,6 +51,16 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
       body: IndexedStack(index: _index, children: _pages),
+      // Centered so it never covers the per-screen + buttons (bottom right).
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'magicBox',
+        tooltip: 'Magic box',
+        backgroundColor: hInk,
+        foregroundColor: Colors.white,
+        onPressed: () => showMagicBox(context),
+        child: const Icon(Icons.auto_awesome),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
