@@ -24,6 +24,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     'healthLogs',
     'transactions',
     'recommendations',
+    'briefings',
   ];
 
   void _snack(String m) {

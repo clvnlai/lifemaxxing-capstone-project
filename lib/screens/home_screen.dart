@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lifemaxxing/services/data_service.dart';
+import 'package:lifemaxxing/services/insights_service.dart';
 
 typedef DocList = List<Map<String, dynamic>>;
 typedef Data = Map<String, DocList>;
@@ -64,6 +65,8 @@ class HomeScreen extends StatelessWidget {
             fallback: user.displayName ?? user.email ?? 'there',
           ),
           const SizedBox(height: 16),
+          const _BriefingCard(),
+          const SizedBox(height: 12),
           _Live(
             collections: const [
               'tasks',
@@ -299,6 +302,173 @@ class _Header extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Daily briefing (AI, cached once per day in Firestore)
+// ---------------------------------------------------------------------------
+
+class _BriefingCard extends StatefulWidget {
+  const _BriefingCard();
+
+  @override
+  State<_BriefingCard> createState() => _BriefingCardState();
+}
+
+class _BriefingCardState extends State<_BriefingCard> {
+  final _service = InsightsService();
+  Briefing? _briefing;
+  String? _error;
+  bool _loading = true;
+  DateTime? _lastRefresh;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await _service.dailyBriefing(refresh: refresh);
+      if (mounted) setState(() => _briefing = b);
+    } on InsightsException catch (e) {
+      // Keep showing an existing briefing when only the refresh failed.
+      if (!mounted) return;
+      if (refresh && _briefing != null) {
+        _snack(e.message);
+      } else {
+        setState(() => _error = e.message);
+      }
+    } catch (e) {
+      debugPrint('Briefing error: $e');
+      if (!mounted) return;
+      const msg = 'Could not load your briefing. Check your connection.';
+      if (refresh && _briefing != null) {
+        _snack(msg);
+      } else {
+        setState(() => _error = msg);
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  void _refresh() {
+    final now = DateTime.now();
+    final since = [_lastRefresh, _briefing?.createdAt]
+        .whereType<DateTime>()
+        .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+    if (since != null) {
+      final wait = InsightsService.briefingCooldown - now.difference(since);
+      if (wait > Duration.zero) {
+        _snack('You can refresh again in ${wait.inSeconds + 1} s.');
+        return;
+      }
+    }
+    _lastRefresh = now;
+    _load(refresh: true);
+  }
+
+  String _time(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, size: 18, color: _ink),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text("Today's briefing",
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: _ink)),
+              ),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: _loading
+                    ? const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: _ink),
+                      )
+                    : IconButton(
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        tooltip: 'Refresh briefing',
+                        color: _muted,
+                        onPressed: _refresh,
+                        icon: const Icon(Icons.refresh),
+                      ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _body(),
+        ],
+      ),
+    );
+  }
+
+  Widget _body() {
+    final b = _briefing;
+    if (_error != null) {
+      return Row(
+        children: [
+          const Icon(Icons.error_outline, size: 16, color: _muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(_error!,
+                style: const TextStyle(fontSize: 13, color: _muted)),
+          ),
+          TextButton(
+            onPressed: _loading ? null : () => _load(),
+            style: TextButton.styleFrom(foregroundColor: _ink),
+            child: const Text('Try again'),
+          ),
+        ],
+      );
+    }
+    if (b == null) {
+      return const Text('Preparing your briefing...',
+          style: TextStyle(fontSize: 13, color: _muted));
+    }
+    if (!b.hasText) {
+      return const Text(
+        'Not enough data yet. Log something today, like your sleep, a habit '
+        'or an expense, and your briefing will appear here.',
+        style: TextStyle(fontSize: 13, color: _muted, height: 1.4),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(b.text!,
+            style: const TextStyle(fontSize: 14, color: _ink, height: 1.45)),
+        const SizedBox(height: 8),
+        Text(
+          b.createdAt == null
+              ? 'AI summary of your logs'
+              : 'AI summary of your logs, ${_time(b.createdAt!)}',
+          style: const TextStyle(fontSize: 11, color: _muted),
+        ),
+      ],
     );
   }
 }
